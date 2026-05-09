@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IR 遥控器</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== App Shell ===== -->
+  <div id="app">
+
+    <!-- ===== Sidebar ===== -->
+    <aside id="sidebar">
+      <div id="sidebar-header">
+        <h1>IR 遥控器</h1>
+      </div>
+      <ul id="remote-list">
+        <!-- Remote items injected by app.js -->
+      </ul>
+      <div id="sidebar-actions">
+        <button id="btn-new-remote" class="btn btn-primary btn-block">＋ 新建遥控器</button>
+        <button id="btn-presets" class="btn btn-secondary btn-block">📂 预设遥控器</button>
+      </div>
+    </aside>
+
+    <!-- ===== Main Area ===== -->
+    <main id="main-area">
+
+      <!-- Remote Header -->
+      <div id="remote-header">
+        <div id="remote-info">
+          <h2 id="remote-name">请选择遥控器</h2>
+          <p id="remote-desc"></p>
+        </div>
+        <div id="remote-header-actions">
+          <button id="btn-import" class="btn btn-secondary" disabled>导入</button>
+          <button id="btn-export" class="btn btn-secondary" disabled>导出</button>
+          <button id="btn-delete-remote" class="btn btn-danger" disabled>删除遥控器</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav id="tabs">
+        <button class="tab-btn active" data-tab="control">控制</button>
+        <button class="tab-btn" data-tab="learn">学习</button>
+        <button class="tab-btn" data-tab="schedule">定时</button>
+      </nav>
+
+      <!-- ===== Tab: 控制 ===== -->
+      <section id="panel-control" class="tab-panel active">
+        <div id="button-grid">
+          <!-- Remote buttons injected by app.js -->
+          <div id="button-grid-empty" class="empty-hint">尚无按钮，前往「学习」标签页录入信号</div>
+        </div>
+        <div id="panel-control-actions">
+          <button id="btn-add-button" class="btn btn-primary" disabled>＋ 新增按钮</button>
+        </div>
+      </section>
+
+      <!-- ===== Tab: 学习 ===== -->
+      <section id="panel-learn" class="tab-panel">
+        <form id="learn-form">
+          <div class="form-group">
+            <label for="learn-btn-name">按钮名称（英文标识）</label>
+            <input type="text" id="learn-btn-name" name="btn_name"
+                   placeholder="例如：power" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="learn-btn-label">显示标签</label>
+            <input type="text" id="learn-btn-label" name="btn_label"
+                   placeholder="例如：电源" autocomplete="off" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" id="btn-start-learn" class="btn btn-primary" disabled>
+              开始学习
+            </button>
+            <button type="button" id="btn-cancel-learn" class="btn btn-secondary" style="display:none;">
+              取消
+            </button>
+          </div>
+        </form>
+        <div id="learn-status" class="status-box" aria-live="polite"></div>
+      </section>
+
+      <!-- ===== Tab: 定时 ===== -->
+      <section id="panel-schedule" class="tab-panel">
+        <div id="panel-schedule-actions">
+          <button id="btn-new-schedule" class="btn btn-primary" disabled>＋ 新增定时</button>
+        </div>
+        <div class="table-wrapper">
+          <table id="schedule-table">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>按钮</th>
+                <th>Cron 表达式</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody">
+              <!-- Schedule rows injected by app.js -->
+              <tr id="schedule-empty-row">
+                <td colspan="5" class="empty-hint">暂无定时任务</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===== Hidden file input for import ===== -->
+  <input type="file" id="import-file-input" accept=".json" style="display:none;" />
+
+  <!-- ================================================================
+       Modals
+       ================================================================ -->
+
+  <!-- Modal: 新建遥控器 -->
+  <div id="modal-remote" class="modal-overlay" role="dialog" aria-modal="true"
+       aria-labelledby="modal-remote-title" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-remote-title">新建遥控器</h3>
+        <button class="modal-close" data-close="modal-remote" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-new-remote">
+          <div class="form-group">
+            <label for="new-remote-name">名称 <span class="required">*</span></label>
+            <input type="text" id="new-remote-name" name="name"
+                   placeholder="例如：客厅空调" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="new-remote-desc">描述</label>
+            <input type="text" id="new-remote-desc" name="description"
+                   placeholder="可选说明" autocomplete="off" />
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="modal-remote">取消</button>
+        <button class="btn btn-primary" id="btn-confirm-new-remote">创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 新增按钮 -->
+  <div id="modal-button" class="modal-overlay" role="dialog" aria-modal="true"
+       aria-labelledby="modal-button-title" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-button-title">新增按钮</h3>
+        <button class="modal-close" data-close="modal-button" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-new-button">
+          <div class="form-group">
+            <label for="new-btn-name">按钮名称（英文标识）<span class="required">*</span></label>
+            <input type="text" id="new-btn-name" name="btn_name"
+                   placeholder="例如：vol_up" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="new-btn-label">显示标签 <span class="required">*</span></label>
+            <input type="text" id="new-btn-label" name="btn_label"
+                   placeholder="例如：音量＋" required autocomplete="off" />
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="modal-button">取消</button>
+        <button class="btn btn-primary" id="btn-confirm-new-button">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 预设遥控器 -->
+  <div id="modal-preset" class="modal-overlay" role="dialog" aria-modal="true"
+       aria-labelledby="modal-preset-title" hidden>
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="modal-preset-title">选择预设遥控器</h3>
+        <button class="modal-close" data-close="modal-preset" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="preset-search-row" class="form-group">
+          <input type="search" id="preset-search" placeholder="搜索预设..." autocomplete="off" />
+        </div>
+        <ul id="preset-list">
+          <!-- Preset items injected by app.js -->
+          <li class="empty-hint">加载中…</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="modal-preset">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 新增/编辑定时任务 -->
+  <div id="modal-schedule" class="modal-overlay" role="dialog" aria-modal="true"
+       aria-labelledby="modal-schedule-title" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-schedule-title">新增定时任务</h3>
+        <button class="modal-close" data-close="modal-schedule" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-schedule">
+          <input type="hidden" id="schedule-edit-id" name="id" value="" />
+          <div class="form-group">
+            <label for="schedule-name">任务名称 <span class="required">*</span></label>
+            <input type="text" id="schedule-name" name="name"
+                   placeholder="例如：晚上关机" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="schedule-button">触发按钮 <span class="required">*</span></label>
+            <select id="schedule-button" name="btn_name" required>
+              <option value="">— 请选择按钮 —</option>
+              <!-- Options injected by app.js when modal opens -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="schedule-cron">
+              Cron 表达式 <span class="required">*</span>
+              <a href="https://crontab.guru/" target="_blank" rel="noopener"
+                 class="hint-link">（帮助）</a>
+            </label>
+            <input type="text" id="schedule-cron" name="cron"
+                   placeholder="例如：0 22 * * *（每晚 22:00）"
+                   required autocomplete="off" />
+          </div>
+          <div class="form-group form-group-inline">
+            <label for="schedule-enabled">启用</label>
+            <input type="checkbox" id="schedule-enabled" name="enabled" checked />
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="modal-schedule">取消</button>
+        <button class="btn btn-primary" id="btn-confirm-schedule">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
